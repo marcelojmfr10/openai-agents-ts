@@ -1,5 +1,10 @@
 import { Agent, run } from "@openai/agents";
 import { MODEL } from "./config.js";
+import * as readline from "node:readline/promises";
+
+if (!process.env.OPENAI_API_KEY) {
+  throw new Error(`Falta el OPENAI_API_KEY`);
+}
 
 const agent = new Agent({
   name: "Store Assistant",
@@ -14,12 +19,18 @@ const agent = new Agent({
   },
 });
 
-const result = await run(agent, "Hola, ¿con quién estoy hablando?");
-console.log("Respuesta: ", result.finalOutput);
-console.log("Agente: ", result.lastAgent?.name);
-console.log(
-  "Pasos: ",
-  result.newItems.map((item) => item.type),
-);
-console.log("Historial: ", result.history.length, " elementos");
-console.log("Uso: ", result.state.usage);
+const terminal = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
+
+while (true) {
+  const message = (await terminal.question("Tú: ")).trim();
+  if (!message) continue;
+  if (message === "salir") break;
+
+  const result = await run(agent, message);
+  console.log(`Asistente: ${result.finalOutput}\n`);
+}
+
+terminal.close();
