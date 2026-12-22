@@ -1,12 +1,8 @@
-import {
-  Agent,
-  type AgentInputItem,
-  MemorySession,
-  run,
-  user,
-} from "@openai/agents";
+import { Agent, run } from "@openai/agents";
 import { MODEL } from "./config.js";
 import * as readline from "node:readline/promises";
+import { FileSession } from "./memory/fileSession.js";
+import { lastItems } from "./memory/historyWindow.js";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error(`Falta el OPENAI_API_KEY`);
@@ -30,14 +26,26 @@ const terminal = readline.createInterface({
   output: process.stdout,
 });
 
-const session = new MemorySession();
+const session = new FileSession("C-001");
+console.log(
+  `Chat de soporte. Escribe "salir" para terminar o "/borrar" para olvidar la conversación.\n`,
+);
 
 while (true) {
   const message = (await terminal.question("Tú: ")).trim();
   if (!message) continue;
   if (message === "salir") break;
+  if (message === "/borrar") {
+    await session.clearSession();
+    console.log(`Historial borrado.\n`);
+    continue;
+  }
 
-  const result = await run(agent, message, { session });
+  const result = await run(agent, message, {
+    session,
+    sessionInputCallback: lastItems(30),
+    maxTurns: 5,
+  });
   console.log(`Asistente: ${result.finalOutput}\n`);
 }
 
