@@ -1,4 +1,4 @@
-import { Agent, run, type RunContext } from "@openai/agents";
+import { Agent, getHandoff, run, type RunContext } from "@openai/agents";
 import { MODEL } from "./config.js";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
@@ -7,6 +7,7 @@ import { getOrderTool, listMyOrdersTool } from "./tools/orders.js";
 import { findCustomer } from "./data/store.js";
 import { StoreContext } from "./context.js";
 import { getProductTool, searchProductsTool } from "./tools/products.js";
+import { triageAgent } from "./agents/triage.js";
 
 try {
   if (!process.env.OPENAI_API_KEY) {
@@ -26,29 +27,16 @@ try {
     name: customer.name,
   };
 
-  const agent = new Agent({
-    name: "Store Assistant",
-    instructions: (
-      runContext: RunContext<StoreContext>,
-    ) => `Eres el asistente de soporte de una tienda online.
-    Estás atendiendo a ${runContext.context.name} 
-  Responde en español en dos o tres frases con un tono cercano.
-  Sí no sabes algo, lo dices: nunca inventes datos.`,
-    model: MODEL,
-    modelSettings: {
-      text: { verbosity: "low" },
-      // reasoning: { effort: "low" },
-      // maxTokens: 300,
-    },
-    tools: [getOrderTool, listMyOrdersTool, searchProductsTool, getProductTool],
-  });
-
   const terminal = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
   });
 
   const session = new FileSession("C-001");
+  // for (const specialist of triageAgent.handoffs) {
+  //   const h = getHandoff(specialist);
+  //   console.log(` ${h.toolName} - ${h.toolDescription}`);
+  // }
   console.log(
     `Chat de soporte. Escribe "salir" para terminar o "/borrar" para olvidar la conversación.\n`,
   );
@@ -63,20 +51,22 @@ try {
       continue;
     }
 
-    const result = await run(agent, message, {
+    const result = await run(triageAgent, message, {
       context,
       session,
       sessionInputCallback: lastItems(30),
-      maxTurns: 5,
+      maxTurns: 10,
     });
     for (const item of result.newItems) {
-      if (
+      if (item.type === "handoff_output_item") {
+        console.log(`🔀 ${item.sourceAgent.name} → ${item.targetAgent.name}`);
+      } else if (
         item.type === "tool_call_item" &&
         item.rawItem.type === "function_call"
       ) {
-        console.log(` ${item.rawItem.name} (${item.rawItem.arguments})`);
-      } else if (item.type === "tool_call_output_item") {
-        console.log(item.output);
+        console.log(`🔧 ${item.rawItem.name}(${item.rawItem.arguments})`);
+      } else if (item.type === "message_output_item") {
+        console.log(`\n[${item.agent.name}] ${item.content}`);
       }
     }
     console.log(`Asistente: ${result.finalOutput}\n`);
