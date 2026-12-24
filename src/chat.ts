@@ -3,10 +3,13 @@ import { MODEL } from "./config.js";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
 import { lastItems } from "./memory/historyWindow.js";
+import { getOrderTool } from "./tools/orders.js";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error(`Falta el OPENAI_API_KEY`);
 }
+
+// console.log(JSON.stringify(getOrderTool.parameters, null, 2));
 
 const agent = new Agent({
   name: "Store Assistant",
@@ -19,6 +22,7 @@ const agent = new Agent({
     // reasoning: { effort: "low" },
     // maxTokens: 300,
   },
+  tools: [getOrderTool],
 });
 
 const terminal = readline.createInterface({
@@ -46,6 +50,16 @@ while (true) {
     sessionInputCallback: lastItems(30),
     maxTurns: 5,
   });
+  for (const item of result.newItems) {
+    if (
+      item.type === "tool_call_item" &&
+      item.rawItem.type === "function_call"
+    ) {
+      console.log(` ${item.rawItem.name} (${item.rawItem.arguments})`);
+    } else if (item.type === "tool_call_output_item") {
+      console.log(item.output);
+    }
+  }
   console.log(`Asistente: ${result.finalOutput}\n`);
 }
 
