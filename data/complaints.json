@@ -1,0 +1,11 @@
+[
+  {
+    "customerId": "C-001",
+    "orderNumber": "1043",
+    "reason": "damaged_product",
+    "details": "El cliente indica que todo el producto llegó roto o dañado.",
+    "id": "R-001",
+    "status": "open",
+    "createdAt": "2026-12-24T16:23:31.005Z"
+  }
+]
