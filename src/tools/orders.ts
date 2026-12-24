@@ -21,4 +21,7 @@ export const getOrderTool = tool({
       total: order.total,
     };
   },
+  errorFunction: (_runContext, _error) => {
+    return `No pude consultar los pedidos en este momento, pide al cliente que intente más tarde.`;
+  },
 });
