@@ -1,11 +1,12 @@
-import { Agent, run } from "@openai/agents";
+import { Agent, run, type RunContext } from "@openai/agents";
 import { MODEL } from "./config.js";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
 import { lastItems } from "./memory/historyWindow.js";
-import { getOrderTool } from "./tools/orders.js";
+import { getOrderTool, listMyOrdersTool } from "./tools/orders.js";
 import { findCustomer } from "./data/store.js";
 import { StoreContext } from "./context.js";
+import { getProductTool, searchProductsTool } from "./tools/products.js";
 
 try {
   if (!process.env.OPENAI_API_KEY) {
@@ -27,7 +28,10 @@ try {
 
   const agent = new Agent({
     name: "Store Assistant",
-    instructions: `Eres el asistente de soporte de una tienda online. 
+    instructions: (
+      runContext: RunContext<StoreContext>,
+    ) => `Eres el asistente de soporte de una tienda online.
+    Estás atendiendo a ${runContext.context.name} 
   Responde en español en dos o tres frases con un tono cercano.
   Sí no sabes algo, lo dices: nunca inventes datos.`,
     model: MODEL,
@@ -36,7 +40,7 @@ try {
       // reasoning: { effort: "low" },
       // maxTokens: 300,
     },
-    tools: [getOrderTool],
+    tools: [getOrderTool, listMyOrdersTool, searchProductsTool, getProductTool],
   });
 
   const terminal = readline.createInterface({
