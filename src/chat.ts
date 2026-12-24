@@ -9,6 +9,8 @@ if (!process.env.OPENAI_API_KEY) {
   throw new Error(`Falta el OPENAI_API_KEY`);
 }
 
+// console.log(JSON.stringify(getOrderTool.parameters, null, 2));
+
 const agent = new Agent({
   name: "Store Assistant",
   instructions: `Eres el asistente de soporte de una tienda online. 
@@ -48,6 +50,16 @@ while (true) {
     sessionInputCallback: lastItems(30),
     maxTurns: 5,
   });
+  for (const item of result.newItems) {
+    if (
+      item.type === "tool_call_item" &&
+      item.rawItem.type === "function_call"
+    ) {
+      console.log(` ${item.rawItem.name} (${item.rawItem.arguments})`);
+    } else if (item.type === "tool_call_output_item") {
+      console.log(item.output);
+    }
+  }
   console.log(`Asistente: ${result.finalOutput}\n`);
 }
 
