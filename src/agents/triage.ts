@@ -7,6 +7,7 @@ import { productsAgent } from "./products.js";
 import { complaintsAgent } from "./complaints.js";
 import z from "zod";
 import { askPoliciesTool } from "./store.js";
+import { cardNumberGuardrail } from "../guardrails/cardNumber.js";
 
 const complaintsHandoff = handoff(complaintsAgent, {
   inputType: z.object({
@@ -21,6 +22,7 @@ const complaintsHandoff = handoff(complaintsAgent, {
 
 export const triageAgent = new Agent({
   name: "Triage Agent",
+  inputGuardrails: [cardNumberGuardrail],
   instructions: (runContext: RunContext<StoreContext>) => `
     ${RECOMMENDED_PROMPT_PREFIX}
     Eres el primer punto de contacto del soporte de la tienda.
