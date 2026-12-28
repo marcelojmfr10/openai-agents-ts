@@ -1,0 +1,29 @@
+[
+  {
+    "customerId": "C-001",
+    "orderNumber": "1043",
+    "reason": "damaged_product",
+    "details": "El cliente indica que todo el producto llegó roto o dañado.",
+    "id": "R-001",
+    "status": "open",
+    "createdAt": "2026-12-24T16:23:31.005Z"
+  },
+  {
+    "customerId": "C-001",
+    "orderNumber": "1043",
+    "reason": "damaged_product",
+    "details": "El pedido llegó roto.",
+    "id": "R-002",
+    "status": "open",
+    "createdAt": "2026-12-28T19:49:26.667Z"
+  },
+  {
+    "customerId": "C-001",
+    "orderNumber": "1043",
+    "reason": "damaged_product",
+    "details": "El cliente informa que el pedido llegó roto.",
+    "id": "R-003",
+    "status": "open",
+    "createdAt": "2026-12-28T20:39:28.619Z"
+  }
+]
