@@ -1,9 +1,9 @@
 import { Agent } from "@openai/agents";
-import { ORDERS_INSTRUCTIONS } from "./shared/instructions.js";
+import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
+import { ORDERS_INSTRUCTIONS } from "../shared/instructions.js";
 import { MODEL } from "../config.js";
 import { getOrderTool, listMyOrdersTool } from "../tools/orders.js";
 import type { StoreContext } from "../context.js";
-import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
 
 export const ordersAgent = new Agent<StoreContext>({
   name: "Orders Agent",

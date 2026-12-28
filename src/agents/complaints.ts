@@ -1,9 +1,10 @@
 import { Agent } from "@openai/agents";
+import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
 import { StoreContext } from "../context.js";
-import { COMPLAINTS_INSTRUCTIONS } from "./shared/instructions.js";
+import { COMPLAINTS_INSTRUCTIONS } from "../shared/instructions.js";
 import { MODEL } from "../config.js";
 import { createComplaintTool } from "../tools/complaints.js";
-import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
+import { askPoliciesTool } from "./store.js";
 
 export const complaintsAgent = new Agent<StoreContext>({
   name: "Complaints Agent",
@@ -11,5 +12,5 @@ export const complaintsAgent = new Agent<StoreContext>({
   instructions: `${RECOMMENDED_PROMPT_PREFIX}\n${COMPLAINTS_INSTRUCTIONS}`,
   model: MODEL,
   modelSettings: { toolChoice: "required" },
-  tools: [createComplaintTool],
+  tools: [createComplaintTool, askPoliciesTool],
 });

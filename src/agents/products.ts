@@ -1,9 +1,9 @@
 import { Agent } from "@openai/agents";
-import { PRODUCTS_INSTRUCTIONS } from "./shared/instructions.js";
+import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
+import { PRODUCTS_INSTRUCTIONS } from "../shared/instructions.js";
 import { MODEL } from "../config.js";
 import { getProductTool, searchProductsTool } from "../tools/products.js";
 import type { StoreContext } from "../context.js";
-import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
 
 export const productsAgent = new Agent<StoreContext>({
   name: "Products Agent",

@@ -130,3 +130,7 @@ export async function getCustomerOrders(customerId: string): Promise<Order[]> {
   const orders = await readJson<Order[]>("orders.json");
   return orders.filter((order) => order.customerId === customerId);
 }
+
+export async function readPolicies(): Promise<string> {
+  return readFile(path.join(DATA_DIR, "policies.md"), "utf-8");
+}

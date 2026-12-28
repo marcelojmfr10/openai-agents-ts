@@ -1,10 +1,23 @@
-import { Agent, type RunContext } from "@openai/agents";
+import { Agent, handoff, type RunContext } from "@openai/agents";
+import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
 import type { StoreContext } from "../context.js";
 import { MODEL } from "../config.js";
 import { ordersAgent } from "./orders.js";
 import { productsAgent } from "./products.js";
 import { complaintsAgent } from "./complaints.js";
-import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
+import z from "zod";
+import { askPoliciesTool } from "./store.js";
+
+const complaintsHandoff = handoff(complaintsAgent, {
+  inputType: z.object({
+    summary: z.string().describe("Resumen del problema en una oración"),
+  }),
+  onHandoff: (runContext: RunContext<StoreContext>, data) => {
+    console.log(
+      `[handoff] Reclamo de ${runContext.context.customerId}: ${data?.summary}`,
+    );
+  },
+});
 
 export const triageAgent = new Agent({
   name: "Triage Agent",
@@ -24,12 +37,15 @@ export const triageAgent = new Agent({
     - Nunca derives a un especialista que ya respondió su parte en este turno.
     - "¿Dónde está mi pedido X?" siempre va a Orders Agent, sin preguntar.
     - Solo pide aclaración si el mensaje no permite saber a qué especialista derivar.
+    - Para dudas de envíos, devoluciones o garantías, usa ask_policies y responde tú.
     `,
   model: MODEL,
-  handoffs: [ordersAgent, productsAgent, complaintsAgent],
+  tools: [askPoliciesTool],
+  handoffs: [ordersAgent, productsAgent, complaintsHandoff],
 });
 
 const triageRouter = triageAgent.clone({
+  tools: [],
   modelSettings: { toolChoice: "required" },
 });
 
