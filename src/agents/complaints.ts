@@ -5,6 +5,7 @@ import { COMPLAINTS_INSTRUCTIONS } from "../shared/instructions.js";
 import { MODEL } from "../config.js";
 import { createComplaintTool } from "../tools/complaints.js";
 import { askPoliciesTool } from "./store.js";
+import { commitmentsGuardrail } from "../guardrails/commitments.js";
 
 export const complaintsAgent = new Agent<StoreContext>({
   name: "Complaints Agent",
@@ -13,4 +14,5 @@ export const complaintsAgent = new Agent<StoreContext>({
   model: MODEL,
   modelSettings: { toolChoice: "required" },
   tools: [createComplaintTool, askPoliciesTool],
+  outputGuardrails: [commitmentsGuardrail],
 });

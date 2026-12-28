@@ -1,4 +1,8 @@
-import { InputGuardrailTripwireTriggered, run } from "@openai/agents";
+import {
+  InputGuardrailTripwireTriggered,
+  OutputGuardrailTripwireTriggered,
+  run,
+} from "@openai/agents";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
 import { lastItems } from "./memory/historyWindow.js";
@@ -70,6 +74,11 @@ try {
           );
         }
 
+        continue;
+      } else if (error instanceof OutputGuardrailTripwireTriggered) {
+        console.log(
+          `\n[Tienda] Déjame derivar tu caso a una persona del equipo para darte una respuesta exacta.\n`,
+        );
         continue;
       }
       throw error;
