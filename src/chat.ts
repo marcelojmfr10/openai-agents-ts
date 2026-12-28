@@ -1,12 +1,9 @@
-import { Agent, getHandoff, run, type RunContext } from "@openai/agents";
-import { MODEL } from "./config.js";
+import { run } from "@openai/agents";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
 import { lastItems } from "./memory/historyWindow.js";
-import { getOrderTool, listMyOrdersTool } from "./tools/orders.js";
 import { findCustomer } from "./data/store.js";
 import { StoreContext } from "./context.js";
-import { getProductTool, searchProductsTool } from "./tools/products.js";
 import { triageAgent } from "./agents/triage.js";
 
 try {
