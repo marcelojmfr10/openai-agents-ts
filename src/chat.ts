@@ -3,6 +3,7 @@ import {
   MaxTurnsExceededError,
   OutputGuardrailTripwireTriggered,
   run,
+  withTrace,
 } from "@openai/agents";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
@@ -10,6 +11,8 @@ import { lastItems } from "./memory/historyWindow.js";
 import { findCustomer } from "./data/store.js";
 import { StoreContext } from "./context.js";
 import { triageAgent } from "./agents/triage.js";
+import { channel } from "node:diagnostics_channel";
+import { costUSD } from "./costs.js";
 
 try {
   if (!process.env.OPENAI_API_KEY) {
@@ -34,7 +37,7 @@ try {
     output: process.stdout,
   });
 
-  const session = new FileSession("C-001");
+  const session = new FileSession(customer.id);
   // for (const specialist of triageAgent.handoffs) {
   //   const h = getHandoff(specialist);
   //   console.log(` ${h.toolName} - ${h.toolDescription}`);
@@ -55,34 +58,63 @@ try {
 
     let result;
     try {
-      result = await run(triageAgent, message, {
-        context,
-        session,
-        sessionInputCallback: lastItems(30),
-        maxTurns: 10,
-      });
+      await withTrace(
+        "Atención al cliente",
+        async () => {
+          result = await run(triageAgent, message, {
+            context,
+            session,
+            sessionInputCallback: lastItems(30),
+            maxTurns: 10,
+          });
 
-      // aprobación humana
-      while (result.interruptions.length > 0) {
-        for (const pending of result.interruptions) {
-          const response = await terminal.question(
-            `\n${pending.agent.name} quiere ejecutar ${pending.name} con ${pending.arguments}\n¿Aprobar? (s/n): `,
-          );
+          // aprobación humana
+          while (result.interruptions.length > 0) {
+            for (const pending of result.interruptions) {
+              const response = await terminal.question(
+                `\n${pending.agent.name} quiere ejecutar ${pending.name} con ${pending.arguments}\n¿Aprobar? (s/n): `,
+              );
 
-          if (response.toLowerCase() === "s") {
-            result.state.approve(pending);
-          } else {
-            result.state.reject(pending, {
-              message: `El equipo rechazó el reembolso`,
+              if (response.toLowerCase() === "s") {
+                result.state.approve(pending);
+              } else {
+                result.state.reject(pending, {
+                  message: `El equipo rechazó el reembolso`,
+                });
+              }
+            }
+
+            result = await run(triageAgent, result.state, {
+              session,
+              maxTurns: 10,
             });
           }
-        }
 
-        result = await run(triageAgent, result.state, {
-          session,
-          maxTurns: 10,
-        });
-      }
+          for (const item of result.newItems) {
+            if (item.type === "handoff_output_item") {
+              console.log(
+                `🔀 ${item.sourceAgent.name} → ${item.targetAgent.name}`,
+              );
+            } else if (
+              item.type === "tool_call_item" &&
+              item.rawItem.type === "function_call"
+            ) {
+              console.log(`🔧 ${item.rawItem.name}(${item.rawItem.arguments})`);
+            } else if (item.type === "message_output_item") {
+              console.log(`\n[${item.agent.name}] ${item.content}`);
+            }
+          }
+          console.log(`-- Asistente: ${result.finalOutput}\n`);
+          const usage = result.state.usage;
+          console.log(
+            `${usage.requests} llamadas\n- ${usage.inputTokens} + ${usage.outputTokens} tokens\n- USD ${costUSD(usage).toFixed(5)}\n`,
+          );
+        },
+        {
+          groupId: customer.id,
+          metadata: { channel: "terminal" },
+        },
+      );
     } catch (error) {
       if (error instanceof InputGuardrailTripwireTriggered) {
         const { guardrail, output } = error.result;
@@ -112,20 +144,6 @@ try {
         throw error;
       }
     }
-
-    for (const item of result.newItems) {
-      if (item.type === "handoff_output_item") {
-        console.log(`🔀 ${item.sourceAgent.name} → ${item.targetAgent.name}`);
-      } else if (
-        item.type === "tool_call_item" &&
-        item.rawItem.type === "function_call"
-      ) {
-        console.log(`🔧 ${item.rawItem.name}(${item.rawItem.arguments})`);
-      } else if (item.type === "message_output_item") {
-        console.log(`\n[${item.agent.name}] ${item.content}`);
-      }
-    }
-    console.log(`Asistente: ${result.finalOutput}\n`);
   }
 
   terminal.close();
