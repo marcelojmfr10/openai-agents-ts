@@ -1,12 +1,14 @@
 import { Agent, handoff, type RunContext } from "@openai/agents";
 import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
+import z from "zod";
 import type { StoreContext } from "../context.js";
 import { MODEL } from "../config.js";
 import { ordersAgent } from "./orders.js";
 import { productsAgent } from "./products.js";
 import { complaintsAgent } from "./complaints.js";
-import z from "zod";
 import { askPoliciesTool } from "./store.js";
+import { cardNumberGuardrail } from "../guardrails/cardNumber.js";
+import { topicGuardrail } from "../guardrails/topic.js";
 
 const complaintsHandoff = handoff(complaintsAgent, {
   inputType: z.object({
@@ -21,6 +23,7 @@ const complaintsHandoff = handoff(complaintsAgent, {
 
 export const triageAgent = new Agent({
   name: "Triage Agent",
+  inputGuardrails: [cardNumberGuardrail, topicGuardrail],
   instructions: (runContext: RunContext<StoreContext>) => `
     ${RECOMMENDED_PROMPT_PREFIX}
     Eres el primer punto de contacto del soporte de la tienda.

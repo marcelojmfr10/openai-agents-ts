@@ -1,4 +1,9 @@
-import { run } from "@openai/agents";
+import {
+  InputGuardrailTripwireTriggered,
+  MaxTurnsExceededError,
+  OutputGuardrailTripwireTriggered,
+  run,
+} from "@openai/agents";
 import * as readline from "node:readline/promises";
 import { FileSession } from "./memory/fileSession.js";
 import { lastItems } from "./memory/historyWindow.js";
@@ -48,12 +53,66 @@ try {
       continue;
     }
 
-    const result = await run(triageAgent, message, {
-      context,
-      session,
-      sessionInputCallback: lastItems(30),
-      maxTurns: 10,
-    });
+    let result;
+    try {
+      result = await run(triageAgent, message, {
+        context,
+        session,
+        sessionInputCallback: lastItems(30),
+        maxTurns: 10,
+      });
+
+      // aprobación humana
+      while (result.interruptions.length > 0) {
+        for (const pending of result.interruptions) {
+          const response = await terminal.question(
+            `\n${pending.agent.name} quiere ejecutar ${pending.name} con ${pending.arguments}\n¿Aprobar? (s/n): `,
+          );
+
+          if (response.toLowerCase() === "s") {
+            result.state.approve(pending);
+          } else {
+            result.state.reject(pending, {
+              message: `El equipo rechazó el reembolso`,
+            });
+          }
+        }
+
+        result = await run(triageAgent, result.state, {
+          session,
+          maxTurns: 10,
+        });
+      }
+    } catch (error) {
+      if (error instanceof InputGuardrailTripwireTriggered) {
+        const { guardrail, output } = error.result;
+        console.log(`[guardrail] ${guardrail.name}`, output.outputInfo);
+        if (guardrail.name === "Card Number Guardrail") {
+          console.log(
+            `\n[Tienda] Por seguridad, nunca compartas los datos de tu tarjeta en el chat.\n`,
+          );
+        } else {
+          console.log(
+            `\n[Tienda] Solo puedo ayudarte con temas de la tienda.\n`,
+          );
+        }
+
+        continue;
+      } else if (error instanceof OutputGuardrailTripwireTriggered) {
+        console.log(
+          `\n[Tienda] Déjame derivar tu caso a una persona del equipo para darte una respuesta exacta.\n`,
+        );
+        continue;
+      } else if (error instanceof MaxTurnsExceededError) {
+        console.log(
+          `\n[Tienda] Me enredé con tu consulta. ¿Puedes escribirla de otra forma?\n`,
+        );
+        continue;
+      } else {
+        throw error;
+      }
+    }
+
     for (const item of result.newItems) {
       if (item.type === "handoff_output_item") {
         console.log(`🔀 ${item.sourceAgent.name} → ${item.targetAgent.name}`);
