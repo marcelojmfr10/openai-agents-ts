@@ -8,8 +8,8 @@
     "web": "tsx watch --env-file=.env src/server.ts",
     "scenarios": "tsx --env-file=.env src/scenarios.ts",
     "summarize": "tsx --env-file=.env src/summarize.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "voice": "esbuild web/voice.ts --bundle --minify --format=esm --outfile=public/voice.js",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }

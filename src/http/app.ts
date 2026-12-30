@@ -6,6 +6,7 @@ import { streamReply } from "./chat.js";
 import { FileSession } from "../memory/fileSession.js";
 import { toMessages } from "../memory/messages.js";
 import { rateLimitPerMinute } from "./rateLimit.js";
+import { createTemporalToken } from "./voice.js";
 
 type Variables = {
   context: StoreContext;
@@ -35,5 +36,11 @@ app.get("/api/history", async (c) => {
   const items = await new FileSession(c.var.context.customerId).getItems();
   return c.json(toMessages(items));
 });
+
+app.use("/api/voice/*", rateLimitPerMinute(5));
+
+app.post("/api/voice/token", async (c) =>
+  c.json({ token: createTemporalToken() }),
+);
 
 app.use("/*", serveStatic({ root: "./public" }));
