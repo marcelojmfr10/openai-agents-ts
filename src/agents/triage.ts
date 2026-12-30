@@ -1,4 +1,4 @@
-import { Agent, handoff, type RunContext } from "@openai/agents";
+import { Agent, handoff, RunContext } from "@openai/agents";
 import { RECOMMENDED_PROMPT_PREFIX } from "@openai/agents-core/extensions";
 import z from "zod";
 import type { StoreContext } from "../context.js";
@@ -24,7 +24,8 @@ const complaintsHandoff = handoff(complaintsAgent, {
 export const triageAgent = new Agent({
   name: "Triage Agent",
   inputGuardrails: [cardNumberGuardrail, topicGuardrail],
-  instructions: (runContext: RunContext<StoreContext>) => `
+  instructions: (runContext: RunContext<StoreContext>) =>
+    `
     ${RECOMMENDED_PROMPT_PREFIX}
     Eres el primer punto de contacto del soporte de la tienda.
     Estás atendiendo a ${runContext.context.name}
