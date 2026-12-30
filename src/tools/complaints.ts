@@ -2,21 +2,13 @@ import { tool, type RunContext } from "@openai/agents";
 import z from "zod";
 import type { StoreContext } from "../context.js";
 import { findOrder, recordRefund, saveComplaint } from "../data/store.js";
+import { CreateComplaintParams } from "../shared/schemas.js";
 
 export const createComplaintTool = tool({
   name: "create_complaint",
   description: `Registra un reclamo sobre un pedido del cliente actual 
   y devuelve el número de caso.`,
-  parameters: z.object({
-    orderNumber: z.string().describe(""),
-    reason: z.enum([
-      "damaged_product",
-      "wrong_product",
-      "not_delivered",
-      "other",
-    ]),
-    details: z.string().describe(""),
-  }),
+  parameters: CreateComplaintParams,
   execute: async (
     { orderNumber, reason, details },
     runContext?: RunContext<StoreContext>,
